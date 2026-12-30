@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gatehouse — заявки на вайтлист в Discord для FiveM и ролевых серверов</title>
+<meta name="description" content="Discord-бот Gatehouse заменяет ручные заявки на вайтлист: игрок подаёт заявку в Discord, владелец одобряет или отклоняет её одной кнопкой. Настройка — одна команда /init.">
+<meta name="theme-color" content="#0a0e08">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230a0e08'/%3E%3Cpath d='M8 27V14a8 8 0 0 1 16 0v13' fill='none' stroke='%23b6ff3b' stroke-width='4'/%3E%3Cpath d='M5 27h22' stroke='%23b6ff3b' stroke-width='4'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#0a0e08;
+    --panel:#11170f;
+    --panel-2:#151d13;
+    --line:#243021;
+    --line-soft:#1a2318;
+    --text:#eef3ea;
+    --muted:#9dab98;
+    --accent:#b6ff3b;
+    --accent-dim:#8fcc2f;
+    --radius:18px;
+    --max:1080px;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans",sans-serif;
+    font-size:17px;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  img{max-width:100%;display:block}
+  .wrap{max-width:var(--max);margin:0 auto;padding:0 24px}
+  .eyebrow{
+    display:inline-block;
+    font-size:13px;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    color:var(--accent);
+    border:1px solid var(--line);
+    background:var(--panel);
+    border-radius:999px;
+    padding:6px 14px;
+    margin:0 0 24px;
+  }
+
+  /* header */
+  .site-header{
+    position:sticky;top:0;z-index:10;
+    background:rgba(10,14,8,.88);
+    backdrop-filter:saturate(140%) blur(10px);
+    border-bottom:1px solid var(--line-soft);
+  }
+  .site-header .wrap{
+    display:flex;align-items:center;justify-content:space-between;gap:16px;
+    padding-top:14px;padding-bottom:14px;
+  }
+  .brand{display:flex;align-items:center;gap:12px;color:var(--text);font-weight:650;letter-spacing:-.01em;font-size:18px}
+  .brand:hover{text-decoration:none}
+  .brand img{width:34px;height:34px;border-radius:9px}
+  .header-link{font-size:15px;font-weight:600;color:var(--accent);white-space:nowrap}
+  .header-link:hover{text-decoration:none;color:#d0ff80}
+
+  /* hero */
+  .hero{padding:clamp(56px,9vw,112px) 0 clamp(48px,7vw,88px);position:relative;overflow:hidden}
+  .hero:before{
+    content:"";position:absolute;inset:-30% 40% 40% -20%;
+    background:radial-gradient(closest-side,rgba(182,255,59,.10),transparent 70%);
+    pointer-events:none;
+  }
+  .hero .wrap{position:relative}
+  .hero-logo{width:96px;height:96px;border-radius:22px;margin-bottom:28px;box-shadow:0 0 0 1px var(--line)}
+  h1{
+    font-size:clamp(2.6rem,7.2vw,4.4rem);
+    line-height:1.03;
+    letter-spacing:-.03em;
+    margin:0 0 20px;
+    font-weight:750;
+  }
+  h1 .dot{color:var(--accent)}
+  .lead{
+    font-size:clamp(1.05rem,2.1vw,1.4rem);
+    line-height:1.5;
+    color:#cfd8c9;
+    max-width:44ch;
+    margin:0 0 32px;
+  }
+  .actions{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:10px;
+    min-height:56px;padding:0 30px;
+    border-radius:14px;
+    font-size:17px;font-weight:650;
+    background:var(--accent);color:#0a0e08;
+    border:1px solid var(--accent);
+    transition:transform .12s ease, background .12s ease;
+  }
+  .btn:hover{background:#c8ff6e;text-decoration:none;transform:translateY(-1px)}
+  .btn:active{transform:translateY(0)}
+  .btn-ghost{
+    background:transparent;color:var(--text);border:1px solid var(--line);
+  }
+  .btn-ghost:hover{background:var(--panel);border-color:#33452e;color:var(--text)}
+  .hero-note{margin:20px 0 0;color:var(--muted);font-size:15px}
+  .hero-note strong{color:var(--text);font-weight:600}
+
+  /* sections */
+  section{padding:clamp(52px,7vw,88px) 0;scroll-margin-top:76px}
+  .section-head{max-width:56ch;margin-bottom:clamp(28px,4vw,44px)}
+  h2{
+    font-size:clamp(1.7rem,3.6vw,2.5rem);
+    line-height:1.15;letter-spacing:-.02em;
+    margin:0 0 14px;font-weight:700;
+  }
+  .section-head p{margin:0;color:var(--muted);font-size:clamp(1rem,1.6vw,1.12rem)}
+  .divider{border:0;border-top:1px solid var(--line-soft);margin:0}
+
+  /* steps */
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;counter-reset:step}
+  .step{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:28px 26px 30px;
+  }
+  .step-num{
+    font-size:13px;font-weight:700;letter-spacing:.14em;
+    color:var(--accent);display:block;margin-bottom:16px;
+  }
+  .step h3{margin:0 0 10px;font-size:1.2rem;line-height:1.3;letter-spacing:-.01em;font-weight:650}
+  .step p{margin:0;color:var(--muted);font-size:16px;line-height:1.6}
+  code{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:.92em;
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    border-radius:6px;
+    padding:1px 6px;
+    color:#d8f5b0;
+    white-space:nowrap;
+  }
+
+  /* features */
+  .features{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+  .feature{
+    display:flex;gap:14px;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:24px 24px 26px;
+  }
+  .tick{
+    flex:0 0 auto;width:26px;height:26px;margin-top:3px;
+    border-radius:50%;
+    background:rgba(182,255,59,.12);
+    border:1px solid rgba(182,255,59,.35);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .tick svg{width:14px;height:14px;stroke:var(--accent);stroke-width:2.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .feature h3{margin:0 0 6px;font-size:1.06rem;font-weight:650;letter-spacing:-.01em}
+  .feature p{margin:0;color:var(--muted);font-size:15.5px;line-height:1.55}
+
+  .commands{
+    margin-top:26px;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:26px;
+  }
+  .commands h3{margin:0 0 18px;font-size:.82rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700}
+  .command-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px 28px}
+  .command{display:flex;gap:14px;align-items:baseline;font-size:15.5px;line-height:1.5}
+  .command code{flex:0 0 auto;font-size:.95em}
+  .command span{color:var(--muted)}
+
+  /* pricing */
+  .pricing-card{
+    background:linear-gradient(180deg,var(--panel-2),var(--panel));
+    border:1px solid #2f3f29;
+    border-radius:24px;
+    padding:clamp(28px,4.5vw,48px);
+    display:grid;
+    grid-template-columns:1.15fr .85fr;
+    gap:36px;
+    align-items:center;
+  }
+  .price{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:0 0 8px}
+  .price .amount{font-size:clamp(2.4rem,5.6vw,3.6rem);font-weight:750;letter-spacing:-.03em;line-height:1}
+  .price .per{color:var(--muted);font-size:1rem}
+  .pricing-card p{margin:0 0 10px;color:#cfd8c9}
+  .pricing-card .small{color:var(--muted);font-size:15px;margin:0}
+  .pricing-cta{display:flex;flex-direction:column;gap:12px;align-items:stretch}
+  .pricing-cta .btn{width:100%}
+  .pricing-cta .note{color:var(--muted);font-size:14px;text-align:center;margin:0}
+
+  /* faq */
+  .faq{display:grid;gap:12px}
+  details{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:0;
+  }
+  details[open]{border-color:#2f3f29}
+  summary{
+    cursor:pointer;list-style:none;
+    padding:22px 56px 22px 24px;
+    font-size:1.05rem;font-weight:600;
+    position:relative;
+  }
+  summary::-webkit-details-marker{display:none}
+  summary:after{
+    content:"+";
+    position:absolute;right:24px;top:50%;transform:translateY(-50%);
+    color:var(--accent);font-size:1.5rem;font-weight:400;line-height:1;
+  }
+  details[open] summary:after{content:"–"}
+  details p{margin:0;padding:0 24px 24px;color:var(--muted);font-size:16px;max-width:64ch}
+
+  /* footer */
+  .site-footer{border-top:1px solid var(--line-soft);padding:44px 0 56px}
+  .footer-inner{display:flex;flex-wrap:wrap;gap:20px;justify-content:space-between;align-items:center}
+  .footer-brand{display:flex;align-items:center;gap:12px;color:var(--text);font-weight:600}
+  .footer-brand img{width:28px;height:28px;border-radius:8px}
+  .contact{display:flex;align-items:center;gap:10px;font-size:16px}
+  .contact .label{color:var(--muted)}
+  .contact .handle{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:15px;color:var(--accent);
+    background:var(--panel);border:1px solid var(--line);
+    border-radius:8px;padding:5px 10px;
+  }
+  .footer-fine{width:100%;color:#8b9a85;font-size:14px;margin:8px 0 0}
+
+  :focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:8px}
+
+  @media (max-width:900px){
+    .steps{grid-template-columns:1fr}
+    .features{grid-template-columns:1fr}
+    .pricing-card{grid-template-columns:1fr;gap:26px}
+  }
+  @media (max-width:560px){
+    body{font-size:16px}
+    .wrap{padding:0 20px}
+    .hero-logo{width:76px;height:76px;border-radius:18px;margin-bottom:22px}
+    .actions{flex-direction:column;align-items:stretch}
+    .btn{width:100%;padding:0 22px}
+    .command-grid{grid-template-columns:1fr}
+    .footer-inner{flex-direction:column;align-items:flex-start;gap:14px}
+    summary{padding:18px 48px 18px 20px;font-size:1rem}
+    details p{padding:0 20px 20px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none!important;animation:none!important}
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="#top">
+      <img src="gatehouse-icon.png" width="34" height="34" alt="Логотип Gatehouse">
+      Gatehouse
+    </a>
+    <a class="header-link" href="https://discord.com/oauth2/authorize?client_id=1587706515345903749&amp;permissions=268520464&amp;scope=bot%20applications.commands" target="_blank" rel="noopener">Добавить бота</a>
+  </div>
+</header>
+
+<main id="top">
+
+  <section class="hero">
+    <div class="wrap">
+      <img class="hero-logo" src="gatehouse-icon.png" width="96" height="96" alt="Логотип Gatehouse">
+      <p class="eyebrow">Discord-бот для FiveM и ролевых серверов</p>
+      <h1>Gatehouse<span class="dot">.</span></h1>
+      <p class="lead">Заменяет ручные заявки на вайтлист: игрок подаёт заявку в Discord, а владелец одобряет или отклоняет её одной кнопкой.</p>
+      <div class="actions">
+        <a class="btn" href="https://discord.com/oauth2/authorize?client_id=1587706515345903749&amp;permissions=268520464&amp;scope=bot%20applications.commands" target="_blank" rel="noopener">Добавить бота</a>
+        <a class="btn btn-ghost" href="#how">Как это работает</a>
+      </div>
+      <p class="hero-note">Настройка занимает <strong>около минуты</strong>: добавить бота и ввести <code>/init</code></p>
+    </div>
+  </section>
+
+  <hr class="divider">
+
+  <section id="how">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Как это работает</h2>
+        <p>Три шага: от добавления бота до первого одобренного игрока.</p>
+      </div>
+      <div class="steps">
+        <article class="step">
+          <span class="step-num">01</span>
+          <h3>Добавьте бота и введите <code>/init</code></h3>
+          <p>Бот создаёт роль Whitelisted, каналы #applications и #log и панель с кнопкой «Подать заявку». Настраивать вручную ничего не нужно.</p>
+        </article>
+        <article class="step">
+          <span class="step-num">02</span>
+          <h3>Игрок подаёт заявку</h3>
+          <p>Игрок нажимает «Подать заявку» и заполняет короткую форму. Вы получаете карточку заявки с кнопками «Одобрить» и «Отклонить».</p>
+        </article>
+        <article class="step">
+          <span class="step-num">03</span>
+          <h3>Вы принимаете решение</h3>
+          <p>Роль выдаётся или нет, игрок получает личное сообщение с результатом, карточка обновляется, а запись уходит в канал #log.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <hr class="divider">
+
+  <section id="features">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Возможности</h2>
+        <p>Всё, что нужно для вайтлиста, работает внутри Discord — без сайтов, таблиц и ручной переписки.</p>
+      </div>
+      <div class="features">
+        <article class="feature">
+          <span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></svg></span>
+          <div>
+            <h3>Настройка одной командой</h3>
+            <p><code>/init</code> создаёт роль Whitelisted, каналы #applications и #log и панель с кнопкой «Подать заявку».</p>
+          </div>
+        </article>
+        <article class="feature">
+          <span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></svg></span>
+          <div>
+            <h3>Карточка заявки с кнопками</h3>
+            <p>Каждая заявка приходит отдельным сообщением с кнопками «Одобрить» и «Отклонить» — решение в один клик.</p>
+          </div>
+        </article>
+        <article class="feature">
+          <span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></svg></span>
+          <div>
+            <h3>Результат в личные сообщения</h3>
+            <p>После решения игрок получает ЛС с итогом, а роль выдаётся автоматически — отвечать каждому вручную не нужно.</p>
+          </div>
+        </article>
+        <article class="feature">
+          <span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></svg></span>
+          <div>
+            <h3>Журнал решений</h3>
+            <p>Каждая заявка и решение по ней записываются в канал #log — историю не нужно собирать по скриншотам.</p>
+          </div>
+        </article>
+        <article class="feature">
+          <span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></svg></span>
+          <div>
+            <h3>Статистика</h3>
+            <p><code>/stats</code> показывает число заявок, сколько одобрено и отклонено, процент одобрения и среднее время проверки.</p>
+          </div>
+        </article>
+        <article class="feature">
+          <span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></svg></span>
+          <div>
+            <h3>Данные по каждому серверу отдельно</h3>
+            <p>У каждого сервера своя база заявок: заявки одного сервера никогда не видны на другом.</p>
+          </div>
+        </article>
+      </div>
+
+      <div class="commands">
+        <h3>Команды</h3>
+        <div class="command-grid">
+          <div class="command"><code>/init</code><span>создаёт роль, каналы и панель заявок</span></div>
+          <div class="command"><code>/stats</code><span>заявки, одобрено, отклонено, процент, время проверки</span></div>
+          <div class="command"><code>/myapp</code><span>игрок видит свою заявку и её статус</span></div>
+          <div class="command"><code>/reset</code><span>только для владельца: очищает заявки сервера</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="divider">
+
+  <section id="pricing">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Цена</h2>
+        <p>Оплата помесячно и отдельно за каждый сервер.</p>
+      </div>
+      <div class="pricing-card">
+        <div>
+          <p class="price"><span class="amount">2000</span><span class="per">тенге в месяц за один сервер</span></p>
+          <p>Первые два сервера — бесплатно в обмен на отзыв.</p>
+        </div>
+        <div class="pricing-cta">
+          <a class="btn" href="https://discord.com/oauth2/authorize?client_id=1587706515345903749&amp;permissions=268520464&amp;scope=bot%20applications.commands" target="_blank" rel="noopener">Добавить бота</a>
+          <p class="note">Подключение занимает около минуты</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="divider">
+
+  <section id="faq">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>Частые вопросы</h2>
+      </div>
+      <div class="faq">
+        <details>
+          <summary>Нужен ли свой сервер?</summary>
+          <p>Да. Gatehouse работает внутри вашего Discord-сервера: вы добавляете бота сами и остаётесь владельцем. Отдельный хостинг и панель управления не нужны — всё происходит в Discord.</p>
+        </details>
+        <details>
+          <summary>Что с данными сервера?</summary>
+          <p>У каждого сервера своя база заявок: заявки, поданные на одном сервере, не видны на другом. Владелец может очистить заявки своего сервера командой <code>/reset</code> — она доступна только ему.</p>
+        </details>
+        <details>
+          <summary>Можно ли отказаться?</summary>
+          <p>Да, в любой момент. Оплата — 2000 тенге в месяц за сервер; если бот больше не нужен, удалите его с сервера, и он перестанет работать.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <img src="gatehouse-icon.png" width="28" height="28" alt="">
+        Gatehouse
+      </div>
+      <div class="contact">
+        <span class="label">Discord:</span>
+        <span class="handle">@nivaro.codes</span>
+      </div>
+      <p class="footer-fine">Заявки на вайтлист для FiveM и ролевых серверов.</p>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
